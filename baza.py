@@ -18,5 +18,3 @@ def kreiraj_bazu():
     veza.commit()
     veza.close()
     print("Baza kreirana!")
-
-kreiraj_bazu()

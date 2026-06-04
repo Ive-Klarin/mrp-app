@@ -25,3 +25,9 @@ kursor.execute("SELECT * FROM artikli")
 for artikl in kursor.fetchall():
     print(artikl)
 veza.close()
+
+dodaj_artikl("311.004", "Brtva prema staklu unutarnja - Feal", 50, "m")
+dodaj_artikl("321.001", "Z106 Brtva u krilu - Feal", 50, "m")
+dodaj_artikl("321.004", "SB85-S1 Dihtung za Staklo Vanjski EPDM - Feal", 50, "m")
+dodaj_artikl("337.002", "Srednja brtva - Feal", 50, "m")
+dodaj_artikl("348.002", "Plamaframe ispuna po opsegu stakla - Feal", 50, "m")
