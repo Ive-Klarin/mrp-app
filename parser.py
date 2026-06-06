@@ -40,11 +40,6 @@ def citaj_gaskets(putanja):
 
     return rezultati
 
-# Test
-stavke = citaj_gaskets("Stock_List_from_6_4_2026.xlsx")
-for stavka in stavke:
-    print(stavka)
-
 def provjeri_listu(stavke):
     veza = sqlite3.connect("mrp_baza.db")
     kursor = veza.cursor()
@@ -78,8 +73,6 @@ def provjeri_listu(stavke):
 
     veza.close()
     # Pokreni
-stavke = citaj_gaskets("Stock_List_from_6_4_2026.xlsx")
-provjeri_listu(stavke)
 
 def exportaj_narudzbu(stavke):
     wb = openpyxl.Workbook()
@@ -121,6 +114,3 @@ def exportaj_narudzbu(stavke):
     veza.close()
     wb.save("narudzba_export.xlsx")
     print(f"\nNarudžba exportana u narudzba_export.xlsx — {red - 2} artikla")
-
-# Dodaj na dno uz postojeći poziv
-exportaj_narudzbu(stavke)
