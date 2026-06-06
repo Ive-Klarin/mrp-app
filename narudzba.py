@@ -32,7 +32,9 @@ kursor = veza.cursor()
 kursor.execute("UPDATE artikli SET stanje = 50 WHERE sifra = '311.004'")
 veza.commit()
 veza.close()
+
 provjeri_narudzbu("311.004", 19.2)
+
 def izdaj_robu(sifra, kolicina):
     veza = sqlite3.connect("mrp_baza.db")
     kursor = veza.cursor()
