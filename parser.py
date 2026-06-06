@@ -80,3 +80,47 @@ def provjeri_listu(stavke):
     # Pokreni
 stavke = citaj_gaskets("Stock_List_from_6_4_2026.xlsx")
 provjeri_listu(stavke)
+
+def exportaj_narudzbu(stavke):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Narudžba"
+
+    # Zaglavlje
+    ws["A1"] = "Šifra"
+    ws["B1"] = "Količina za naručiti"
+    ws["C1"] = "Jedinica"
+
+    red = 2
+    veza = sqlite3.connect("mrp_baza.db")
+    kursor = veza.cursor()
+
+    for stavka in stavke:
+        sifra = stavka["sifra"]
+        potrebno = stavka["kolicina"]
+
+        kursor.execute("SELECT pakiranje, stanje, jedinica FROM artikli WHERE sifra = ?", (sifra,))
+        artikl = kursor.fetchone()
+
+        if artikl is None:
+            continue
+
+        pakiranje = artikl[0]
+        stanje = artikl[1]
+        jedinica = artikl[2]
+        nedostaje = potrebno - stanje
+
+        if nedostaje > 0:
+            paketa = math.ceil(nedostaje / pakiranje)
+            naruci = paketa * pakiranje
+            ws[f"A{red}"] = sifra
+            ws[f"B{red}"] = naruci
+            ws[f"C{red}"] = jedinica
+            red += 1
+
+    veza.close()
+    wb.save("narudzba_export.xlsx")
+    print(f"\nNarudžba exportana u narudzba_export.xlsx — {red - 2} artikla")
+
+# Dodaj na dno uz postojeći poziv
+exportaj_narudzbu(stavke)
