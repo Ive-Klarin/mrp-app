@@ -12,7 +12,7 @@ def pronadi_najnoviji_fajl():
         return None
     najnoviji_fajl = max(fajlovi, key=lambda x: os.path.getctime(x))
     return najnoviji_fajl"""
-    lista = glob.glob("Stock_List*.xlsx")
+    lista = [f for f in glob.glob("*.xlsx") if f.lower().startswith("stock")]
     if len(lista) == 0:
         print("nisam pronašao file")
     elif len(lista) > 1:

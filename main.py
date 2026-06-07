@@ -1,6 +1,6 @@
-from parser import citaj_gaskets, provjeri_listu, exportaj_narudzbu
+from parser import citaj_gaskets, provjeri_listu, exportaj_narudzbu, pronadi_najnoviji_fajl
 
-putanja = "Stock_List_from_6_4_2026.xlsx"
+putanja = pronadi_najnoviji_fajl()
 
 print("Čitam stock listu iz Logikala...")
 stavke = citaj_gaskets(putanja)
