@@ -2,6 +2,23 @@ import openpyxl
 import re
 import sqlite3
 import math
+import glob
+import os
+
+def pronadi_najnoviji_fajl():
+    """fajlovi = glob.glob("*.xlsx")
+    if not fajlovi:
+        print("Nije pronađen nijedan .xlsx fajl u trenutnom direktoriju.")
+        return None
+    najnoviji_fajl = max(fajlovi, key=lambda x: os.path.getctime(x))
+    return najnoviji_fajl"""
+    lista = glob.glob("Stock_List*.xlsx")
+    if len(lista) == 0:
+        print("nisam pronašao file")
+    elif len(lista) > 1:
+        print(f"pronašao sam {len(lista)} fileova, ukloni stare")
+    else:
+        return lista[0]
 
 def citaj_gaskets(putanja):
     wb = openpyxl.load_workbook(putanja)
