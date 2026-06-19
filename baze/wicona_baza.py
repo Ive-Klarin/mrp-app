@@ -8,6 +8,15 @@ def kreiraj_bazu():
     kursor = veza.cursor()
 
     kursor.execute("""
+    CREATE TABLE IF NOT EXISTS obradene_liste (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        naziv_fajla TEXT NOT NULL,
+        projekt TEXT,
+        datum_obrade TEXT NOT NULL
+    )
+""")
+
+    kursor.execute("""
     CREATE TABLE IF NOT EXISTS accessories (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         sifra TEXT NOT NULL,
