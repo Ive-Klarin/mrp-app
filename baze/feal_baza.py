@@ -1,3 +1,51 @@
 import sqlite3
+import os
 
 def kreiraj_bazu():
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    DB_PATH = os.path.join(BASE_DIR, "..", "db", "feal.db")
+    veza = sqlite3.connect(DB_PATH)
+    kursor = veza.cursor()
+
+    kursor.execute("""
+        CREATE TABLE IF NOT EXISTS profili (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sifra TEXT NOT NULL,
+            boja TEXT NOT NULL,
+            duzina REAL NOT NULL
+        )
+    """)
+    kursor.execute("""
+        CREATE TABLE IF NOT EXISTS brtve (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sifra TEXT UNIQUE NOT NULL,
+            naziv TEXT NOT NULL,
+            pakiranje REAL NOT NULL,
+            jedinica TEXT NOT NULL,
+            stanje REAL DEFAULT 0
+        )
+    """)
+    kursor.execute("""
+        CREATE TABLE IF NOT EXISTS hardware (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sifra TEXT UNIQUE NOT NULL,
+            naziv TEXT NOT NULL,
+            boja TEXT NOT NULL,
+            stanje REAL DEFAULT 0
+        )
+    """)
+    kursor.execute("""
+        CREATE TABLE IF NOT EXISTS spojnice (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sifra TEXT UNIQUE NOT NULL,
+            naziv TEXT NOT NULL,
+            stanje REAL DEFAULT 0
+        )
+    """)
+
+    veza.commit()
+    veza.close()
+
+if __name__ == "__main__":
+    kreiraj_bazu()
+    print("Baza kreirana!")
