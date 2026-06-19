@@ -19,20 +19,20 @@ def kreiraj_bazu():
     veza.close()
     print("Baza kreirana!")
 
-    def kreiraj_rezervaciju():
-        veza = sqlite3.connect("mrp_baza.db")
-        kursor = veza.cursor()
+def kreiraj_rezervaciju():
+    veza = sqlite3.connect("mrp_baza.db")
+    kursor = veza.cursor()
 
-        kursor.execute("""
-            CREATE TABLE IF NOT EXISTS rezervacije (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                sifra_artikla TEXT NOT NULL,
-                kolicina REAL NOT NULL,
-                projekt TEXT NOT NULL,
-                FOREIGN KEY (sifra_artikla) REFERENCES artikli(sifra)
-            )
-        """)
+    kursor.execute("""
+        CREATE TABLE IF NOT EXISTS rezervacije (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sifra TEXT NOT NULL,
+            kolicina REAL NOT NULL,
+            projekt TEXT NOT NULL,
+            FOREIGN KEY (sifra) REFERENCES artikli(sifra)
+        )
+    """)
 
-        veza.commit()
-        veza.close()
-        print("Tabela rezervacija kreirana!")
+    veza.commit()
+    veza.close()
+    print("Tabela rezervacija kreirana!")
