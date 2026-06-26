@@ -1,133 +1,129 @@
 import openpyxl
 import re
-import sqlite3
-import math
 import glob
 import os
 
-def pronadi_najnoviji_fajl():
-    """fajlovi = glob.glob("*.xlsx")
-    if not fajlovi:
-        print("Nije pronađen nijedan .xlsx fajl u trenutnom direktoriju.")
-        return None
-    najnoviji_fajl = max(fajlovi, key=lambda x: os.path.getctime(x))
-    return najnoviji_fajl"""
-    lista = [f for f in glob.glob("*.xlsx") if f.lower().startswith("stock")]
+SEKCIJE = {"Profiles", "Hardware", "Accessories", "Gaskets"}
+
+
+def pronadi_stock_listu(folder="."):
+    lista = [f for f in glob.glob(os.path.join(folder, "*.xlsx")) 
+             if os.path.basename(f).lower().startswith("stock")]
     if len(lista) == 0:
-        print("nisam pronašao file")
+        print("Nisam pronašao Stock List file.")
+        return None
     elif len(lista) > 1:
-        print(f"pronašao sam {len(lista)} fileova, ukloni stare")
-    else:
-        return lista[0]
+        print(f"Pronašao sam {len(lista)} fileova, ukloni stare.")
+        return None
+    return lista[0]
 
-def citaj_gaskets(putanja):
+
+def _izvuci_kolicinu_zagrade(tekst):
+    """Izvlači broj iz zagrada: '7.6 m (8)' → 8.0, '4 pc (4)' → 4.0"""
+    match = re.search(r'\(([\d.]+)\)', str(tekst))
+    return float(match.group(1)) if match else None
+
+
+def _izvuci_kolicinu_pc(tekst):
+    """Izvlači broj iz '1 pc' ili '2 Pair' → cijeli broj"""
+    match = re.match(r'^(\d+)', str(tekst).strip())
+    return float(match.group(1)) if match else None
+
+
+def citaj_stock_listu(putanja):
     wb = openpyxl.load_workbook(putanja)
-    ws = wb.active
 
-    u_gaskets = False
-    rezultati = []
+    naziv_projekta = ""
+    ws_prvi = wb.worksheets[0]
+    kandidati = []
+    for row in ws_prvi.iter_rows(min_row=1, max_row=5, min_col=12, max_col=20, values_only=True):
+        for cell in row:
+            if cell and str(cell).strip():
+                kandidati.append(str(cell).strip())
 
-    for row in ws.iter_rows(values_only=True):
-        
-        # Provjeri je li ovo početak Gaskets sekcije
-        if row[1] == "Gaskets":
-            u_gaskets = True
-            continue
+# Uzmi najduži tekst kao naziv projekta
+    if kandidati:
+        naziv_projekta = max(kandidati, key=len)
+    
+    rezultati = {
+        "projekt": naziv_projekta,
+        "Profiles": [],
+        "Hardware": [],
+        "Accessories": [],
+        "Gaskets": []
+    }
+    
+    aktivna_sekcija = None
 
-        # Ako nismo u Gaskets sekciji, preskoči
-        if not u_gaskets:
-            continue
+    for ws in wb.worksheets:
+        for row in ws.iter_rows(values_only=True):
+            vrijednost = row[1]
 
-        # Izvuci šifru i količinu
-        kolicina_tekst = row[1]
-        sifra = row[5]
+            # Preskoci prazne redove
+            if vrijednost is None:
+                continue
 
-        # Preskoči prazne redove i header red
-        if not kolicina_tekst or not sifra:
-            continue
+            tekst = str(vrijednost).strip()
 
-        # Izvuci broj iz zagrada npr. "7.6 m (8)" → 8.0
-        match = re.search(r'\(([\d.]+)\)', str(kolicina_tekst))
-        if match:
-            kolicina = float(match.group(1))
-            rezultati.append({
-                "sifra": str(sifra),
-                "kolicina": kolicina
-            })
+            # Provjeri je li ovo naziv sekcije
+            if tekst in SEKCIJE:
+                aktivna_sekcija = tekst
+                continue
+
+            # Preskoci header redove i footer
+            if not aktivna_sekcija:
+                continue
+            if "Quantity" in tekst or "Logikal" in tekst or "Page:" in tekst:
+                continue
+
+            # Izvuci sifru
+            sifra = row[5]
+            if not sifra:
+                continue
+            sifra = str(sifra).strip()
+
+            # Izvuci kolicinu ovisno o sekciji
+            if aktivna_sekcija == "Profiles":
+                kolicina = _izvuci_kolicinu_zagrade(tekst)
+                boja = str(row[7]).strip() if row[7] else ""
+                if kolicina:
+                    rezultati["Profiles"].append({
+                        "sifra": sifra,
+                        "kolicina": kolicina,
+                        "boja": boja
+                    })
+
+            elif aktivna_sekcija == "Hardware":
+                kolicina = _izvuci_kolicinu_pc(tekst)
+                boja = str(row[7]).strip() if row[7] else ""
+                if kolicina:
+                    rezultati["Hardware"].append({
+                        "sifra": sifra,
+                        "kolicina": kolicina,
+                        "boja": boja
+                    })
+
+            elif aktivna_sekcija in ("Accessories", "Gaskets"):
+                kolicina = _izvuci_kolicinu_zagrade(tekst)
+                if not kolicina:
+                    kolicina = _izvuci_kolicinu_pc(tekst)
+                if kolicina:
+                    rezultati[aktivna_sekcija].append({
+                        "sifra": sifra,
+                        "kolicina": kolicina
+                    })
 
     return rezultati
 
-def provjeri_listu(stavke):
-    veza = sqlite3.connect("mrp_baza.db")
-    kursor = veza.cursor()
 
-    print("\n===== LISTA NARUDŽBE =====\n")
-
-    for stavka in stavke:
-        sifra = stavka["sifra"]
-        potrebno = stavka["kolicina"]
-
-        kursor.execute("SELECT naziv, pakiranje, stanje FROM artikli WHERE sifra = ?", (sifra,))
-        artikl = kursor.fetchone()
-
-        if artikl is None:
-            print(f"[NEPOZNAT] {sifra} — nije u bazi!")
-            continue
-
-        naziv = artikl[0]
-        pakiranje = artikl[1]
-        stanje = artikl[2]
-        nedostaje = potrebno - stanje
-
-        if nedostaje <= 0:
-            print(f"[NA STANJU] {naziv} — trebaš {potrebno}m, imaš {stanje}m — izdvoji {potrebno}m")
-        elif stanje > 0:
-            paketa = math.ceil(nedostaje / pakiranje)
-            print(f"[DJELOMIČNO] {naziv} — trebaš {potrebno}m, imaš {stanje}m — NARUČI {paketa} kolut/a, izdvoji {stanje}m sa stanja")
-        else:
-            paketa = math.ceil(potrebno / pakiranje)
-            print(f"[NARUČI] {naziv} — trebaš {potrebno}m — NARUČI {paketa} kolut/a ({paketa * pakiranje}m)")
-
-    veza.close()
-    # Pokreni
-
-def exportaj_narudzbu(stavke):
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = "Narudžba"
-
-    # Zaglavlje
-    ws["A1"] = "Šifra"
-    ws["B1"] = "Količina za naručiti"
-    ws["C1"] = "Jedinica"
-
-    red = 2
-    veza = sqlite3.connect("mrp_baza.db")
-    kursor = veza.cursor()
-
-    for stavka in stavke:
-        sifra = stavka["sifra"]
-        potrebno = stavka["kolicina"]
-
-        kursor.execute("SELECT pakiranje, stanje, jedinica FROM artikli WHERE sifra = ?", (sifra,))
-        artikl = kursor.fetchone()
-
-        if artikl is None:
-            continue
-
-        pakiranje = artikl[0]
-        stanje = artikl[1]
-        jedinica = artikl[2]
-        nedostaje = potrebno - stanje
-
-        if nedostaje > 0:
-            paketa = math.ceil(nedostaje / pakiranje)
-            naruci = paketa * pakiranje
-            ws[f"A{red}"] = sifra
-            ws[f"B{red}"] = naruci
-            ws[f"C{red}"] = jedinica
-            red += 1
-
-    veza.close()
-    wb.save("narudzba_export.xlsx")
-    print(f"\nNarudžba exportana u narudzba_export.xlsx — {red - 2} artikla")
+if __name__ == "__main__":
+    putanja = pronadi_stock_listu()
+    if putanja:
+        podaci = citaj_stock_listu(putanja)
+        print(f"Projekt: {podaci['projekt']}")
+        for sekcija, stavke in podaci.items():
+            if sekcija == "projekt":
+                continue
+            print(f"\n--- {sekcija} ({len(stavke)}) ---")
+            for s in stavke:
+                print(s)
