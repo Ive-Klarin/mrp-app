@@ -1,4 +1,5 @@
-.venv
-mrp_baza.db
-__pycache__
-narudzba_export.xlsx
+.venv/
+__pycache__/
+*.db
+*.pyc
+.env
